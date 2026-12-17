@@ -31,16 +31,32 @@ class Colorlib_Login_Customizer_Customizer {
 	public $parent = null;
 
 	/**
+	 * The saved options, read before the Customizer starts previewing them.
+	 *
+	 * @var array
+	 */
+	private $saved_options = array();
+
+	/**
 	 * Colorlib_Login_Customizer_Customizer constructor.
 	 *
-	 * @param object               $parent  The main plugin object.
-	 * @param WP_Customize_Manager $manager Customizer manager instance.
+	 * @param object                    $parent  The main plugin object.
+	 * @param WP_Customize_Manager|null $manager Customizer manager instance. Without one nothing is
+	 *                                           registered; the settings import does this to ask is_css_allowed().
 	 */
-	public function __construct( $parent, $manager ) {
+	public function __construct( $parent, $manager = null ) {
 		// Plugin object.
 		$this->parent = $parent;
 		// Initialise settings.
 		$this->init_settings();
+
+		$saved               = get_option( $this->parent->key_name, array() );
+		$this->saved_options = is_array( $saved ) ? $saved : array();
+
+		if ( null === $manager ) {
+			return;
+		}
+
 		// Register plugin sections and settings.
 		$this->register_settings( $manager );
 		// Load customizer assets.
@@ -1252,6 +1268,77 @@ class Colorlib_Login_Customizer_Customizer {
 	}
 
 	/**
+	 * Whether the current user may save this CSS in a custom CSS field.
+	 *
+	 * Free-form CSS on the login page needs core's `edit_css` capability, the
+	 * same as Additional CSS. On multisite only super admins have it. Users
+	 * without it can still clear the field, leave the saved CSS as it is, and
+	 * apply a built-in template, since every template sets its own custom CSS.
+	 *
+	 * @param mixed  $css CSS to save.
+	 * @param string $id  Field ID.
+	 * @return bool
+	 */
+	public function is_css_allowed( $css, string $id = 'custom-css' ): bool {
+		if ( current_user_can( 'edit_css' ) ) {
+			return true;
+		}
+
+		$css = clc_sanitize_css( $css );
+
+		if ( '' === $css || clc_sanitize_css( $this->saved_options[ $id ] ?? '' ) === $css ) {
+			return true;
+		}
+
+		foreach ( $this->settings['templates']['fields'] ?? array() as $field ) {
+			foreach ( $field['choices'] ?? array() as $template ) {
+				if ( clc_sanitize_css( $template['options'][ $id ] ?? '' ) === $css ) {
+					return true;
+				}
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Validate callback for the custom CSS fields.
+	 *
+	 * This is a value check and not an `edit_css` capability on the setting,
+	 * because a capability would also stop the templates from setting their CSS.
+	 *
+	 * @param WP_Error             $validity Validation errors so far.
+	 * @param mixed                $value    Submitted value.
+	 * @param WP_Customize_Setting $setting  Setting being validated.
+	 * @return WP_Error
+	 */
+	public function validate_custom_css( $validity, $value, $setting ) {
+		$id = substr( $setting->id, strlen( $this->parent->key_name ) + 1, -1 );
+
+		if ( $this->is_css_allowed( $value, $id ) ) {
+			return $validity;
+		}
+
+		/*
+		 * The Customizer sends every changed value again on publish, including
+		 * those already in the draft. Accept CSS that somebody with the
+		 * capability put there, or publishing their draft would drop it.
+		 */
+		$draft = $setting->manager->changeset_data()[ $setting->id ] ?? array();
+
+		if ( isset( $draft['value'], $draft['user_id'] )
+			&& $draft['value'] === $value
+			&& user_can( (int) $draft['user_id'], 'edit_css' )
+		) {
+			return $validity;
+		}
+
+		$validity->add( 'clc_css_not_allowed', __( 'Your account is not allowed to add custom CSS to this site.', 'colorlib-login-customizer' ) );
+
+		return $validity;
+	}
+
+	/**
 	 * Register settings in the customizer.
 	 *
 	 * @param WP_Customize_Manager $manager Customizer manager instance.
@@ -1292,6 +1379,10 @@ class Colorlib_Login_Customizer_Customizer {
 
 				if ( isset( $setting['default'] ) ) {
 					$settings_args['default'] = $setting['default'];
+				}
+
+				if ( 'custom-css' === $setting['type'] ) {
+					$settings_args['validate_callback'] = array( $this, 'validate_custom_css' );
 				}
 
 				$manager->add_setting( $key_name, $settings_args );
@@ -1363,6 +1454,8 @@ class Colorlib_Login_Customizer_Customizer {
 						$manager->add_control( $key_name, $control_args );
 						break;
 					case 'custom-css':
+						// Only hides the editor; validate_custom_css() checks what is saved.
+						$control_args['capability'] = 'edit_css';
 						$manager->add_control(
 							new WP_Customize_Code_Editor_Control( $manager, $key_name, $control_args )
 						);

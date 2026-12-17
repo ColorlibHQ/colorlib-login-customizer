@@ -108,7 +108,7 @@
 			var options = this.params.options[ optionName ];
 
 			$.each( options, function ( index, option ) {
-				var currentControl;
+				var setting;
 
 				// #172: switching template runs a 'default' reset first; don't let
 				// it wipe the user's uploaded logo. Templates only ever reset
@@ -118,10 +118,12 @@
 					return true;
 				}
 
-				currentControl = api.control( option.name );
+				// Not through the control: users without the edit_css capability
+				// have no Custom CSS control, but templates set that value too.
+				setting = api( option.name );
 
-				if ( currentControl ) {
-					currentControl.setting( option.value );
+				if ( setting ) {
+					setting.set( option.value );
 				}
 			} );
 		}

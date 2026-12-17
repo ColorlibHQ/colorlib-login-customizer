@@ -13,6 +13,7 @@
 declare( strict_types=1 );
 
 define( 'ABSPATH', __DIR__ . '/' );
+define( 'WPINC', 'wp-includes' );
 define( 'COLORLIB_LOGIN_CUSTOMIZER_VERSION', '2.3.0' );
 define( 'COLORLIB_LOGIN_CUSTOMIZER_BASE', dirname( __DIR__ ) . '/' );
 define( 'COLORLIB_LOGIN_CUSTOMIZER_URL', 'https://example.test/wp-content/plugins/colorlib-login-customizer/' );

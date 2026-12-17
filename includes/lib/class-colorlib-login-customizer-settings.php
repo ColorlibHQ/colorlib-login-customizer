@@ -283,8 +283,13 @@ class Colorlib_Login_Customizer_Settings {
 			$this->redirect_with_status( 'import_error' );
 		}
 
-		update_option( 'clc-options', $this->sanitize_imported_options( $data ) );
-		$this->redirect_with_status( 'imported' );
+		$clean = $this->sanitize_imported_options( $data );
+
+		update_option( 'clc-options', $clean );
+
+		$css_skipped = isset( $clean['custom-css'] ) && clc_sanitize_css( $data['custom-css'] ) !== $clean['custom-css'];
+
+		$this->redirect_with_status( $css_skipped ? 'imported_no_css' : 'imported' );
 	}
 
 	/**
@@ -354,6 +359,17 @@ class Colorlib_Login_Customizer_Settings {
 			}
 
 			$clean[ $key ] = $this->sanitize_imported_value( $key, $value, $defaults[ $key ] );
+		}
+
+		// Same rule as the Customizer: free-form CSS needs edit_css. Without it
+		// the site keeps the CSS it has.
+		if ( isset( $clean['custom-css'] )
+			&& ! current_user_can( 'edit_css' )
+			&& ! ( new Colorlib_Login_Customizer_Customizer( $this->parent ) )->is_css_allowed( $clean['custom-css'] )
+		) {
+			$saved = get_option( 'clc-options', array() );
+
+			$clean['custom-css'] = clc_sanitize_css( is_array( $saved ) ? ( $saved['custom-css'] ?? '' ) : '' );
 		}
 
 		return $clean;
@@ -477,10 +493,11 @@ class Colorlib_Login_Customizer_Settings {
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
 		$messages = array(
-			'imported'      => array( 'success', __( 'Settings imported successfully.', 'colorlib-login-customizer' ) ),
-			'import_error'  => array( 'error', __( 'Import failed. Please upload a valid settings file exported from this plugin.', 'colorlib-login-customizer' ) ),
-			'reset'         => array( 'success', __( 'Settings reset to defaults.', 'colorlib-login-customizer' ) ),
-			'display_saved' => array( 'success', __( 'Admin menu location saved.', 'colorlib-login-customizer' ) ),
+			'imported'        => array( 'success', __( 'Settings imported successfully.', 'colorlib-login-customizer' ) ),
+			'imported_no_css' => array( 'warning', __( 'Settings imported, except the custom CSS: your account is not allowed to add custom CSS to this site.', 'colorlib-login-customizer' ) ),
+			'import_error'    => array( 'error', __( 'Import failed. Please upload a valid settings file exported from this plugin.', 'colorlib-login-customizer' ) ),
+			'reset'           => array( 'success', __( 'Settings reset to defaults.', 'colorlib-login-customizer' ) ),
+			'display_saved'   => array( 'success', __( 'Admin menu location saved.', 'colorlib-login-customizer' ) ),
 		);
 
 		if ( ! isset( $messages[ $status ] ) ) {

@@ -25,6 +25,7 @@ function clc_test_reset(): void {
 	$GLOBALS['clc_test_options']   = array();
 	$GLOBALS['clc_test_localized'] = array();
 	$GLOBALS['clc_test_preview']   = false;
+	$GLOBALS['clc_test_denied']    = array();
 }
 
 /**
@@ -52,6 +53,46 @@ function add_action( $tag, $callback, $priority = 10, $args = 1 ): bool {
  */
 function add_filter( $tag, $callback, $priority = 10, $args = 1 ): bool {
 	return add_action( $tag, $callback, $priority, $args );
+}
+
+/**
+ * Detach a callback from a hook.
+ *
+ * @param string   $tag      Hook name.
+ * @param callable $callback Callback.
+ * @param int      $priority Priority.
+ * @return bool Whether the callback was attached.
+ */
+function remove_action( $tag, $callback, $priority = 10 ): bool {
+	$index = array_search( $callback, $GLOBALS['clc_test_hooks'][ $tag ][ $priority ] ?? array(), true );
+
+	if ( false === $index ) {
+		return false;
+	}
+
+	unset( $GLOBALS['clc_test_hooks'][ $tag ][ $priority ][ $index ] );
+	return true;
+}
+
+/**
+ * The current user is user 1 and holds every capability except the ones a test denies.
+ *
+ * @param string $capability Capability.
+ * @return bool
+ */
+function current_user_can( $capability ): bool {
+	return user_can( 1, $capability );
+}
+
+/**
+ * Whether a user holds a capability.
+ *
+ * @param int    $user       User ID.
+ * @param string $capability Capability.
+ * @return bool
+ */
+function user_can( $user, $capability ): bool {
+	return ! in_array( $capability, $GLOBALS['clc_test_denied'][ $user ] ?? array(), true );
 }
 
 /**
