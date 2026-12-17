@@ -592,4 +592,38 @@ class CssOutputTest extends TestCase {
 		$this->assertStringContainsString( 'aria-label="Background image link"', $out );
 		$this->assertStringContainsString( 'href="https://example.test/promo"', $out );
 	}
+
+	/**
+	 * The logo URL of the "logo and text" mode is quoted like every other
+	 * image, so a `)` in it cannot end url() and add declarations.
+	 */
+	public function test_logo_url_cannot_add_declarations(): void {
+		$out = $this->render(
+			array(
+				'logo-settings' => 'use-both',
+				'custom-logo'   => 'https://example.test/logo.png?a=1);color:red;x:(',
+			)
+		);
+
+		preg_match( '#<style id="clc-logo-style">(.*?)</style>#s', $out, $matches );
+
+		$this->assertStringContainsString( 'background-image:url("https://example.test/logo.png?a=1', $matches[1] );
+		$this->assertStringNotContainsString( ';color:red', $matches[1] );
+	}
+
+	/**
+	 * An ordinary logo URL with a query string reaches the stylesheet as is.
+	 */
+	public function test_logo_url_keeps_its_query_string(): void {
+		$out = $this->render(
+			array(
+				'logo-settings' => 'use-both',
+				'custom-logo'   => 'https://example.test/logo.png?w=1&h=2',
+			)
+		);
+
+		preg_match( '#<style id="clc-logo-style">(.*?)</style>#s', $out, $matches );
+
+		$this->assertStringContainsString( 'background-image:url("https://example.test/logo.png?w=1&h=2")}', $matches[1] );
+	}
 }
