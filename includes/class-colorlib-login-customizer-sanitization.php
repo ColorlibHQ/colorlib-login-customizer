@@ -63,6 +63,40 @@ function clc_css_has_unsafe_function( string $value ): bool {
 }
 
 /**
+ * Strip @import and @charset rules whose name is written with CSS escapes.
+ *
+ * `@\69mport` is `@import` to a browser. Only the names of at-rules are decoded,
+ * so escapes elsewhere (`content:"\201C"`, `.md\:flex`, `.\@md`) are untouched.
+ *
+ * @param string $value CSS fragment.
+ * @return string Cleaned fragment.
+ */
+function clc_css_strip_escaped_at_rules( string $value ): string {
+	return (string) preg_replace_callback(
+		'/(?<!\\\\)@((?:[a-z0-9_-]|\\\\[0-9a-f]{1,6}(?:\r\n|[ \t\r\n\f])?|\\\\[^0-9a-f\r\n\f])+)/i',
+		static function ( array $matches ): string {
+			$name = preg_replace_callback(
+				'/\\\\(?:([0-9a-f]{1,6})(?:\r\n|[ \t\r\n\f])?|(.))/is',
+				static function ( array $escape ): string {
+					if ( '' === $escape[1] ) {
+						return $escape[2];
+					}
+
+					$code = (int) hexdec( $escape[1] );
+
+					// The two names are plain ASCII; anything else just must not match.
+					return $code < 128 ? chr( $code ) : '?';
+				},
+				$matches[1]
+			);
+
+			return preg_match( '/^(?:import|charset)$/i', (string) $name ) ? '' : $matches[0];
+		},
+		$value
+	);
+}
+
+/**
  * Strip directives that can execute script or pull in remote resources.
  *
  * Applied repeatedly until the string stops changing. A single pass is not
@@ -91,6 +125,7 @@ function clc_css_strip_dangerous_tokens( string $value ): string {
 		$previous = $value;
 
 		$value = (string) preg_replace( $patterns, '', $value );
+		$value = clc_css_strip_escaped_at_rules( $value );
 
 		/*
 		 * Strip a data: URI anywhere inside url(), not just immediately after

@@ -66,6 +66,44 @@ class SanitizationTest extends TestCase {
 	}
 
 	/**
+	 * @return array<string, array{0: string}>
+	 */
+	public function escapedAtRuleProvider(): array {
+		return array(
+			'hex escape'                 => array( '@\\69mport "https://example.test/x.css";' ),
+			'hex escape with space'      => array( '@\\69 mport "https://example.test/x.css";' ),
+			'six digit hex escape'       => array( '@\\000069mport "https://example.test/x.css";' ),
+			'escape inside the name'     => array( '@im\\70ort "https://example.test/x.css";' ),
+			'upper case'                 => array( '@\\49MPORT "https://example.test/x.css";' ),
+			'character escape'           => array( '@i\\mport "https://example.test/x.css";' ),
+			'charset'                    => array( '@\\63harset "utf-7";' ),
+			'rejoined by the first pass' => array( '@\\69m@importport "https://example.test/x.css";' ),
+			'after another rule'         => array( 'a{color:red}@\\69mport "https://example.test/x.css";' ),
+		);
+	}
+
+	/**
+	 * A browser reads `@\\69mport` as `@import`, so the escaped spelling has to
+	 * go as well.
+	 *
+	 * @dataProvider escapedAtRuleProvider
+	 *
+	 * @param string $css CSS with an escaped at-rule name.
+	 */
+	public function test_escaped_at_rules_are_removed( string $css ): void {
+		$this->assertStringNotContainsString( '@', clc_sanitize_css( $css ) );
+	}
+
+	/**
+	 * Escapes are normal in icon fonts and class names and must survive.
+	 */
+	public function test_other_css_escapes_are_preserved(): void {
+		$css = '.a::before{content:"\\201C";}.md\\:flex{display:flex}.\\@md\\:b{color:red}@media (min-width:1px){a{color:red}}a{width:1px\\9}@font-face{font-family:x}';
+
+		$this->assertSame( $css, clc_sanitize_css( $css ) );
+	}
+
+	/**
 	 * A closing style tag must never survive, or custom CSS becomes XSS.
 	 */
 	public function test_style_element_cannot_be_closed(): void {
