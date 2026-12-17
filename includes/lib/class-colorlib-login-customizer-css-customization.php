@@ -643,7 +643,7 @@ class Colorlib_Login_Customizer_CSS_Customization {
 				$background_image = admin_url( 'images/wordpress-logo.svg' );
 			}
 
-			$logo_css = '.login.clc-both-logo h1 a{width:100%;height:100%;text-indent:unset;background-position:top center !important;padding-top:' . ( 30 + $logo_height ) . 'px;background-size:' . $background_size . ';margin-top:-' . ( 15 + $logo_height ) . 'px;position:relative;background-image:url(' . esc_url( $background_image ) . ')}';
+			$logo_css = '.login.clc-both-logo h1 a{width:100%;height:100%;text-indent:unset;background-position:top center !important;padding-top:' . ( 30 + $logo_height ) . 'px;background-size:' . $background_size . ';margin-top:-' . ( 15 + $logo_height ) . 'px;position:relative;background-image:' . clc_escape_css_value( $this->css_value( 'background-image', 'custom-logo', $background_image ) ) . '}';
 		}
 
 		/*
@@ -652,7 +652,7 @@ class Colorlib_Login_Customizer_CSS_Customization {
 		 * here. The logo block is printed first so a custom logo in #clc-style
 		 * (which the preview rewrites live) overrides its fallback image.
 		 */
-		echo '<style id="clc-logo-style">' . $logo_css . '</style>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from absint() dimensions and esc_url() logo path.
+		echo '<style id="clc-logo-style">' . $logo_css . '</style>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from absint() dimensions and an escaped, quoted logo URL.
 		echo '<style id="clc-style">' . $css . '</style>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from sanitized option values, escaped per declaration in create_css_lines().
 		echo '<style id="clc-columns-style">' . $columns . '</style>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from integer column widths.
 		echo '<style id="clc-custom-css">' . clc_sanitize_css( $this->options['custom-css'] ) . '</style>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Passed through clc_sanitize_css(), which strips tags and dangerous directives.
