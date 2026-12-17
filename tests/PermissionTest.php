@@ -1,6 +1,7 @@
 <?php
 /**
- * Tests for who may change what.
+ * Tests for who may change what: free-form CSS and the All In One WP
+ * Security compatibility fix.
  *
  * @package Colorlib_Login_Customizer
  */
@@ -69,9 +70,22 @@ if ( ! class_exists( 'WP_Customize_Control' ) ) {
 	// phpcs:enable Generic.Files.OneObjectStructurePerFile.MultipleFound
 }
 
+if ( ! class_exists( 'AIO_WP_Security' ) ) {
+	/**
+	 * The one method of All In One WP Security that the fix detaches.
+	 */
+	class AIO_WP_Security {
+		/**
+		 * @return void
+		 */
+		public function aiowps_wp_loaded_handler(): void {}
+	}
+}
+
 /**
  * @covers Colorlib_Login_Customizer_Customizer
  * @covers Colorlib_Login_Customizer_Settings::sanitize_imported_options
+ * @covers Colorlib_Login_Customizer::clc_aio_wp_security_comp_fix
  */
 class PermissionTest extends TestCase {
 
@@ -357,5 +371,29 @@ class PermissionTest extends TestCase {
 
 		update_option( 'clc-options', array() );
 		$this->assertSame( '', $this->import( self::OWN_CSS )['custom-css'] );
+	}
+
+	/**
+	 * Core starts a preview for logged-out visitors with a shared draft link.
+	 * The renamed login page has to stay in force for them.
+	 */
+	public function test_renamed_login_page_stays_hidden_without_customizer_access(): void {
+		global $aio_wp_security;
+
+		$aio_wp_security = new AIO_WP_Security();
+		$handler         = array( $aio_wp_security, 'aiowps_wp_loaded_handler' );
+
+		$GLOBALS['clc_test_preview'] = true;
+		add_action( 'wp_loaded', $handler );
+
+		$GLOBALS['clc_test_denied'][1] = array( 'edit_theme_options' );
+		$this->plugin()->clc_aio_wp_security_comp_fix();
+		$this->assertTrue( has_action( 'wp_loaded', $handler ) );
+		$this->assertFalse( has_filter( 'option_aio_wp_security_configs' ) );
+
+		$GLOBALS['clc_test_denied'] = array();
+		$this->plugin()->clc_aio_wp_security_comp_fix();
+		$this->assertFalse( has_action( 'wp_loaded', $handler ) );
+		$this->assertTrue( has_filter( 'option_aio_wp_security_configs' ) );
 	}
 }

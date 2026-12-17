@@ -360,10 +360,14 @@ class Colorlib_Login_Customizer {
 	/**
 	 * All In One WP Security customizer fix.
 	 *
+	 * Only for people who can use the Customizer. Core also starts a preview
+	 * for logged-out visitors who open a shared draft link, and this would let
+	 * them reach the wp-login.php that the renamed login page hides.
+	 *
 	 * @return void
 	 */
 	public function clc_aio_wp_security_comp_fix(): void {
-		if ( ! is_customize_preview() ) {
+		if ( ! is_customize_preview() || ! current_user_can( 'edit_theme_options' ) ) {
 			return;
 		}
 
