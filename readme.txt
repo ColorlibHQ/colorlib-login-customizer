@@ -3,7 +3,7 @@ Contributors: silkalns
 Tags: login customizer, custom login page, login page, login form, white label login
 Requires at least: 6.0
 Tested up to: 7.2
-Stable tag: 2.3.2
+Stable tag: 2.3.3
 Requires PHP: 8.0
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
@@ -182,6 +182,9 @@ For support, please visit the [WordPress.org support forum](https://wordpress.or
 
 == Upgrade Notice ==
 
+= 2.3.3 =
+Security fixes for custom CSS, settings import and hidden login pages. On multisite, only super admins can now edit the login page's custom CSS. Saved CSS and templates are not affected.
+
 = 2.3.2 =
 Compatibility release for WordPress 7.2 and PHP 8.6. Also stops a deprecation notice that the Customizer preview logged under block themes.
 
@@ -192,6 +195,13 @@ Fixes the login page's form-column colour, login labels leaking onto other plugi
 Security and correctness release. Custom-CSS sanitization is hardened (dangerous directives could previously be smuggled through by nesting them), the review-notice AJAX handler now checks capabilities, and several login-page texts no longer render double-escaped. Also fixes the "Back to site text" setting, which had silently stopped working on WordPress 5.7 and later. Recommended for all users.
 
 == Changelog ==
+
+= 2.3.3 =
+* Security: Adding your own CSS to the login page now needs the same permission as WordPress's Additional CSS (`edit_css`). Administrators of a normal site have it. On multisite only super admins do, so site admins no longer see the Custom CSS box. CSS that is already saved stays, and all templates keep working.
+* Security: Importing a settings file follows the same rule. Without the permission, everything is imported except the custom CSS.
+* Security: Custom CSS can no longer load an external stylesheet through an `@import` written with CSS escapes.
+* Security: The logo address is now quoted in the "logo and text" mode, so it cannot add other styles.
+* Security: A shared Customizer preview link no longer opens the login page that All In One WP Security hides.
 
 = 2.3.2 =
 * Compatibility: Tested up to WordPress 7.2 and PHP 8.6.

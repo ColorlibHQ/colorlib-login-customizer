@@ -9,7 +9,7 @@ Colorlib Login Customizer is a WordPress plugin that customizes the WordPress lo
 **Repository**: https://github.com/puikinsh/colorlib-login-customizer
 **PHP**: 8.0+ (verified through 8.5) | **WordPress**: 6.0+ | **Tested up to**: 7.2
 
-Current version is `2.3.2`. The version is declared in three places that must stay in sync on every release: the plugin header in `colorlib-login-customizer.php`, the `COLORLIB_LOGIN_CUSTOMIZER_VERSION` constant, and `readme.txt`'s `Stable tag`. `package.json`'s `version` should match too (it drives the Grunt build archive name). When shipping a change after a released version, add a NEW `= x.y.z =` heading at the top of the `readme.txt` changelog — do not edit already-released entries or `@since` docblock tags.
+Current version is `2.3.3`. The version is declared in three places that must stay in sync on every release: the plugin header in `colorlib-login-customizer.php`, the `COLORLIB_LOGIN_CUSTOMIZER_VERSION` constant, and `readme.txt`'s `Stable tag`. `package.json`'s `version` should match too (it drives the Grunt build archive name). When shipping a change after a released version, add a NEW `= x.y.z =` heading at the top of the `readme.txt` changelog — do not edit already-released entries or `@since` docblock tags.
 
 ## Build Commands
 
@@ -130,6 +130,21 @@ shorten the string, so it always terminates. Never replace this with a single
 `preg_replace()` — `tests/SanitizationTest.php` has a regression case for every
 token.
 
+It also removes `@import` / `@charset` spelled with CSS escapes
+(`clc_css_strip_escaped_at_rules()`, 2.3.3). Only at-rule names are decoded:
+escapes are normal elsewhere (icon fonts, `.md\:flex`).
+
+**Who may save custom CSS (2.3.3).** Free-form CSS needs core's `edit_css`
+(super admins only on multisite, nobody under `DISALLOW_UNFILTERED_HTML`).
+Never put that capability on the *setting*: every template sets `custom-css`
+too, so template switching would break for everyone else. Instead the
+*control* has the capability, `loadTemplate()` in `clc-customizer.js` writes
+through `api( id )` because that control may not exist, and
+`validate_custom_css()` / `is_css_allowed()` accept an empty value, the saved
+value, a template's CSS, or CSS already in the draft from an author who has
+`edit_css` (publishing resends the whole draft). The settings import uses
+`is_css_allowed()` as well and keeps the saved CSS when the answer is no.
+
 **Escaping CSS on output.** Use `clc_escape_css_value()`, never `esc_attr()`.
 HTML entities are not decoded inside a `<style>` element, so `esc_attr()`
 blocks nothing there while corrupting legitimate values (a quoted font stack
@@ -180,6 +195,8 @@ composer test              # or ./vendor/bin/phpunit
 
 - `tests/SanitizationTest.php` — the sanitization layer, including a
   regression case for every nested-token bypass fixed in 2.3.0.
+- `tests/PermissionTest.php` — who may save custom CSS (Customizer, drafts,
+  import, every template) and the All In One WP Security fix.
 - `tests/CssOutputTest.php` — drives the real classes: hook scoping (the
   privacy-policy filter must not be registered outside the login page),
   the printed stylesheet, and gettext escaping.
@@ -224,7 +241,7 @@ Caveats — important when trusting the green result:
 ## Third-Party Libraries
 
 - None. The jQuery minicolors color picker was removed in 2.3.0 when the custom colour control was replaced by core's `WP_Customize_Color_Control`.
-- Compatibility fix for "All In One WP Security" plugin in main class
+- Compatibility fix for "All In One WP Security" plugin in main class. It switches off that plugin's renamed login page, so it must stay limited to users with `edit_theme_options`: core also starts a preview for logged-out visitors with a shared draft link.
 
 ## Theme Compatibility
 
